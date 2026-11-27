@@ -4,6 +4,8 @@
 
 [![通过 ScriptCat 安装](https://img.shields.io/badge/%e9%80%9a%e8%bf%87_ScriptCat_%e5%ae%89%e8%a3%85-uooc--helper.user.js-blue)](https://scriptcat.org/zh-CN/script-show-page/8524)
 
+[![通过 Greasy Fork 安装](https://img.shields.io/badge/%e9%80%9a%e8%bf%87_Greasy_Fork_%e5%ae%89%e8%a3%85%EF%BC%88%E9%9C%80%E9%80%9A%E8%BF%87%E4%BB%A3%E7%90%86%E8%AE%BF%E9%97%AE%EF%BC%89-uooc--helper.user.js-red)](https://greasyfork.org/scripts/607730)
+
 [![获取测试版](https://img.shields.io/badge/%e8%8e%b7%e5%8f%96%e6%b5%8b%e8%af%95%e7%89%88-pre--releases%2fuooc--helper.user.js-yellow)](https://github.com/Uooc-Nanashi/uooc-helper/tree/main/pre-releases)
 
 Tampermonkey / Violentmonkey / ScriptCat 用户脚本，用于优课在线（UOOC）学习平台。

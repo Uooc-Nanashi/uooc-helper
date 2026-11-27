@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         UOOC 学习助手
 // @namespace    https://github.com/Uooc-Nanashi/uooc-helper
-// @version      1.0.4
+// @version      1.0.5
 // @description  UOOC 刷课脚本（专门适配优课联盟 / 优课在线 ）| 提供无需API的完全免费方案 · 开源 · 非商业 | 全自动完成课程 · 视频自动播放 · 智能完成测验（大模型网页版 + API 双方案）· 内置功能修复与扩展工具
 // @author       Uooc-Nanashi
 // @downloadURL  https://raw.githubusercontent.com/Uooc-Nanashi/uooc-helper/main/uooc-helper.user.js
@@ -2337,6 +2337,8 @@
         let _askProgress = null;
         /* 记录 start 开始时间，用于检测 running 卡死 */
         let _quizStartTs = 0;
+        /* 本次自动提交是否被平台判定为“测验未通过”（用于清缓存 + 核实后重试） */
+        let _quizAutoSubmitFailed = false;
 
         function _log(msg, type) { if (onChange) onChange("log", msg, type); }
         function _setStatus(t) { if (onChange) onChange("status", t); }
@@ -2666,7 +2668,7 @@
             });
         }
 
-        async function _autoSubmitQuiz(doc) {
+        async function _autoSubmitQuiz(doc, taskId, quizCache) {
             /* 重新取一次文档：答题期间 iframe 可能被 Angular 重建，旧引用可能失效 */
             doc = getQuizDoc() || doc;
             if (!doc) {
@@ -2739,6 +2741,26 @@
             }
             if (result === "failed") {
                 _log("⚠️ 测验未通过，可能需要重做", "warn");
+                _quizAutoSubmitFailed = true;
+                /* 该任务点所有题目的答案缓存全部清空：
+                   只清 answer，不删题面/hash，保留任务点结构；
+                   下次重做会重新询问 AI，而不是复用这次未通过的答案。 */
+                try {
+                    const _cache = quizCache || QuizCache.ensure();
+                    const _tp = taskId ? _cache.taskpoints[taskId] : null;
+                    if (_tp && Array.isArray(_tp.questions)) {
+                        let _cleared = 0;
+                        for (const _q of _tp.questions) {
+                            if (_q && _q.answer != null) {
+                                _q.answer = null;
+                                _q.timestamp = Date.now();
+                                _cleared++;
+                            }
+                        }
+                        QuizCache.save(_cache);
+                        _log(`🧹 已清除该任务点答案缓存（${_cleared} 条），下次将重新作答`, "warn");
+                    }
+                } catch (e) {}
                 return false;
             }
             if (result === "submitted") {
@@ -2764,6 +2786,7 @@
                 }
             }
             _quizStartTs = Date.now();
+            _quizAutoSubmitFailed = false;
             const cache = QuizCache.ensure();
 
             /* 已提交的测验直接返回，避免打开 AI、重复答题。 */
@@ -2985,7 +3008,7 @@
                 if (_getSubmitMode() === "auto") {
                     _log("提交方式为自动提交，开始自动提交…", "run");
                     _setStatus("自动提交中…");
-                    autoSubmitted = await _autoSubmitQuiz(doc || getQuizDoc());
+                    autoSubmitted = await _autoSubmitQuiz(doc || getQuizDoc(), effectiveTaskId, cache);
                     if (autoSubmitted) _log("✅ 自动提交成功", "ok");
                     else _log("⚠️ 自动提交未成功，请手动提交", "warn");
                 }
@@ -3064,7 +3087,7 @@
 
 
             _log(`智能闯关流程结束：成功 ${ok} 题，跳过 ${skip} 题`, skip > 0 ? "warn" : "ok");
-            return { ok, skip, submitted: autoSubmitted };
+            return { ok, skip, submitted: autoSubmitted, quizFailed: _quizAutoSubmitFailed };
         }
 
         function stop() { if (running) stopRequested = true; }
@@ -7585,6 +7608,7 @@ const Verifier = {
             }
             if (_gaveUpItems.has(k) && (it._rollbackCount || 0) < 3 && it._status !== "blocked") {
                 _gaveUpItems.delete(k);
+                it._blockedReason = "";
                 if (it._status !== "done") it._status = "retry";
             }
             if ((it._rollbackCount || 0) >= 3) {
@@ -9199,6 +9223,14 @@ function resumeAutoScanAfterMutex() { /* 相位驱动，无需动作 */ }
 
                 UI.log(`开始智能答题：${item.name}`, "run");
                 const result = await QuizSolver.start({ isRecursive: true });
+                if (result && result.quizFailed) {
+                    /* 测验未通过：答案缓存已在 start 内清空。
+                       这里不阻塞本轮：直接交给 L1/L2/L3 核实；
+                       _rescanAndCheck 释放 gaveUp 后会重新进入 processing，用空缓存重答。 */
+                    try { item._lastError = "quiz-failed"; } catch (e) {}
+                    UI.log(`⚠ 测验未通过，已清除答案缓存，等待核实后重试：${item.name}`, "warn");
+                    return false;
+                }
                 return !!(result && result.submitted);
             } finally {
                 try { UI.setRecursiveAtQuiz(false); } catch (e) {}
@@ -9867,9 +9899,11 @@ UI.onAutoScanToggle((on) => {
         UI.setQuizStatus("准备中…");
         UI.appendQuizLog("开始智能闯关流程", "run");
         try {
-            await QuizSolver.start();
+            const _quizResult = await QuizSolver.start();
+            const _quizFailed = !!(_quizResult && _quizResult.quizFailed);
             UI.setQuizButtonCompleted();
-            UI.setQuizStatus("已完成");
+            UI.setQuizStatus(_quizFailed ? "未通过" : "已完成");
+            if (!_quizFailed) {
             /* 【同步修复】智能答题只写了 QuizCache，不更新 scanItems，
                导致进度条、"任务选择"信息与平台 DOM 不一致。
                这里按当前测验标题在 scanItems 里宽松匹配未完成的测验项，标记 complete，
@@ -9972,6 +10006,10 @@ UI.onAutoScanToggle((on) => {
             } catch (_syncErr) {
                 UI.log(`⚠ 智能答题完成同步扫描结果时异常：${_syncErr && _syncErr.message ? _syncErr.message : _syncErr}`, "warn");
             }
+            }
+            if (_quizFailed) {
+                UI.log("⏸ 测验未通过：已清空该任务点答案缓存，未标记为完成，等待核实后重试", "warn");
+            }
         } catch (e) {
             UI.appendQuizLog(`流程异常：${e.message}`, "err");
             UI.setQuizStatus("异常终止");
@@ -10004,7 +10042,7 @@ UI.onAutoScanToggle((on) => {
      * 【启动】
      * ============================================================ */
     function init() {
-        UI.log("脚本已加载 v1.0.4", "ok");
+        UI.log("脚本已加载 v1.0.5", "ok");
 
         applyMobileView(getSettings().mobileView);
         applyForceAspect(getSettings().forceAspect);

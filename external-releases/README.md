@@ -54,7 +54,7 @@ Tampermonkey / Violentmonkey / ScriptCat 用户脚本，用于优课在线（UOO
 
 ## 快速入门
 
-1. **将 `uooc.net.cn` 添加到浏览器保持活动白名单中，Microsoft Edge 下的路径为 `系统和性能/性能/常规`**
+1. **将 `uooc.net.cn` 添加到浏览器保持活动白名单中**，Microsoft Edge 下的路径为 `系统和性能/性能/常规`
 2. 打开任意课程页 `uooc.net.cn`
 3. 页面右上角出现「UOOC 学习助手」面板
 4. 首次使用：进入 `设置 / 智能闯关设置 / AI 方案`，选择脚本内置的 DeepSeek 网页版或豆包网页版方案；或打开 `管理 AI 方案`，根据文档自行配置网页版和 API 方案

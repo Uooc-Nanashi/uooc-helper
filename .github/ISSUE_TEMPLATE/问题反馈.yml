@@ -1,7 +1,5 @@
 name: 问题反馈
 description: 报告脚本运行时出现的问题。
-title: []
-labels: []
 assignees: Uooc-Nanashi
 type: Bug
 body:

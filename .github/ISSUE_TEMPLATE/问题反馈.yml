@@ -8,8 +8,8 @@ body:
   - type: checkboxes
     id: terms
     attributes:
-      label: 确认已完整阅读 README 的快速入门与常见问题部分
-      description: [跳转到 README](https://github.com/Uooc-Nanashi/uooc-helper/blob/main/README.md)
+      label: 信息确认
+      description: 完整阅读 [README](https://github.com/Uooc-Nanashi/uooc-helper/blob/main/README.md) 的快速入门与常见问题部分
       options: 我确认已完整阅读 README 且反馈的问题没有出现在文档里。
         - label: 
           required: true

@@ -1,0 +1,90 @@
+name: 问题反馈
+description: 报告脚本运行时出现的问题。
+title: []
+labels: []
+assignees: Uooc-Nanashi
+type: Bug
+body:
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: 确认已完整阅读 README 的快速入门与常见问题部分
+      description: [跳转到 README](https://github.com/Uooc-Nanashi/uooc-helper/blob/main/README.md)
+      options: 我确认已完整阅读 README 且反馈的问题没有出现在文档里。
+        - label: 
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: 问题描述
+      description: 说明遇到的问题
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+      description: 你期望的行为
+    validations:
+      required: false
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 实际发生了什么
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 出错时的日志
+      description: |
+        请从脚本面板的日志页**选中并复制完整日志**后粘贴到这里。
+        对于不愿透露的信息（如课程 id），请先自行将对应行删去。
+        不要刷新页面后再复制，刷新后日志会丢失。
+      placeholder: 粘贴完整日志…
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: script_version
+    attributes:
+      label: 脚本版本
+    validations:
+      required: false
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器及版本
+    validations:
+      required: false
+  - type: input
+    id: manager
+    attributes:
+      label: 脚本管理器及版本
+      placeholder: 例如 ScriptCat 0.16 / Tampermonkey 5.3
+    validations:
+      required: false
+  - type: upload
+    id: screenshots
+    attributes:
+      label: 截图
+      description: 可选，建议展示脚本面板状态和课程目录
+    validations:
+      required: false
+  - type: textarea
+    id: extra
+    attributes:
+      label: 其他说明
+    validations:
+      required: false
